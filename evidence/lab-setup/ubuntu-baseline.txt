@@ -1,0 +1,19 @@
+$ lsb_release -ds; uname -r; ip -br addr; ip route; ping -c 3 8.8.8.8
+Ubuntu 26.04.1 LTS
+7.0.0-48-generic
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+enp0s3           UP             10.0.2.15/24 metric 100 fd17:625c:f037:2:a00:27ff:fe8a:42be/64 fe80::a00:27ff:fe8a:42be/64
+enp0s8           UP             192.168.56.102/24 metric 100 fe80::a00:27ff:fe11:7362/64
+default via 10.0.2.2 dev enp0s3 proto dhcp src 10.0.2.15 metric 100
+10.0.2.0/24 dev enp0s3 proto kernel scope link src 10.0.2.15 metric 100
+10.0.2.2 dev enp0s3 proto dhcp scope link src 10.0.2.15 metric 100
+192.168.56.0/24 dev enp0s8 proto kernel scope link src 192.168.56.102 metric 100
+[2 lines redacted: routes to the ISP's DNS servers]
+PING 8.8.8.8 (8.8.8.8) 56(84) bytes of data.
+64 bytes from 8.8.8.8: icmp_seq=1 ttl=64 time=18.0 ms
+64 bytes from 8.8.8.8: icmp_seq=2 ttl=64 time=18.7 ms
+64 bytes from 8.8.8.8: icmp_seq=3 ttl=64 time=17.4 ms
+
+--- 8.8.8.8 ping statistics ---
+3 packets transmitted, 3 received, 0% packet loss, time 4917ms
+rtt min/avg/max/mdev = 17.388/18.029/18.662/0.520 ms
