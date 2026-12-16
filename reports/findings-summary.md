@@ -13,7 +13,7 @@ Counts are **rows in the Nessus results list**. Nessus groups some plugins into 
 | Medium | 5 | 1 |
 | Low | 2 | 0 |
 | Mixed (grouped, several severities) | 8 | 0 |
-| Info | 46 | Remaining rows (full total not captured) |
+| Info | 46 | 19 |
 
 Evidence: [Metasploitable screenshots](../evidence/nessus/) and [spreadsheet](../evidence/nessus/Metasploitable2-Nessus-Findings.xlsx), [Ubuntu screenshot](../evidence/nessus/ubuntuserver-01-findings.png).
 
@@ -49,5 +49,5 @@ The remaining visible results are informational, including OpenSSH and service d
 - No finding was manually exploited or independently validated.
 - vsftpd was reported as Info only and remains unverified (see methodology).
 - Grouped "Multiple Issues" rows are not broken down, so Metasploitable's per-severity counts may understate the true totals.
-- For Ubuntu, one screenshot of the results list was retained. It does not show the expanded groups, the open port number or a confirmed total row count.
+- For Ubuntu, the total of 20 rows was confirmed later from the scan history ([screenshot](../evidence/final-scan/ubuntuserver-04-before-findings.png)). The expanded groups and the open port number for this first run were not captured.
 - The Essentials plugin feed is delayed by 30 days.
