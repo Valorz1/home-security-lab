@@ -1,0 +1,15 @@
+External checks from the Windows host against 192.168.56.102, 16 Dec 2026 19:44
+
+1. Password login as labadamin (expected: denied, publickey is the only method offered)
+labadamin@192.168.56.102: Permission denied (publickey).
+
+2. Keyboard-interactive login as labadamin (expected: denied)
+labadamin@192.168.56.102: Permission denied (publickey).
+
+3. Root login (expected: denied)
+root@192.168.56.102: Permission denied (publickey).
+
+4. TCP connections (expected: 22 answers; other ports time out because UFW drops them)
+   port 22: open
+   port 80: timed out (dropped)
+   port 8080: timed out (dropped)

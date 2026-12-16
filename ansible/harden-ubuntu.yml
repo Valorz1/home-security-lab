@@ -1,0 +1,161 @@
+---
+- name: Harden the Ubuntu lab server
+  hosts: lab
+  gather_facts: false
+  become: true
+
+  vars:
+    ssh_port: 22
+    admin_user: labadamin
+    lab_network: 192.168.56.0/24
+    lab_prefix: "192.168.56."
+    # Chosen after reading the service review output. Add only services you
+    # have checked are not needed on this server.
+    services_to_disable:
+      # Manages mobile broadband modems. This VM has none.
+      - ModemManager.service
+
+  tasks:
+    - name: Read facts as the login user, so SSH_CONNECTION is visible
+      ansible.builtin.setup:
+      become: false
+
+    # Lockout guard: stop before changing anything if this isn't the expected
+    # server, or our own connection would not be allowed by the firewall rule.
+    - name: Check it is safe to continue
+      ansible.builtin.assert:
+        that:
+          - ansible_facts.distribution == 'Ubuntu'
+          - ansible_facts.user_id == admin_user
+          - ansible_facts.env.SSH_CONNECTION.startswith(lab_prefix)
+          - (ansible_facts.env.SSH_CONNECTION.split()[3] | int) == ssh_port
+        fail_msg: Unexpected OS, user, source network or SSH port. Nothing was changed.
+
+    # --- Patching: closes known vulnerabilities. Can restart services. ---
+    - name: Update and upgrade installed packages
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 3600
+        upgrade: safe
+
+    - name: Install security packages
+      ansible.builtin.apt:
+        name: [ufw, unattended-upgrades]
+        state: present
+
+    # --- Firewall: the allow rule MUST come before the firewall is enabled. ---
+    - name: Allow SSH from the lab network only
+      community.general.ufw:
+        rule: allow
+        proto: tcp
+        from_ip: "{{ lab_network }}"
+        to_port: "{{ ssh_port }}"
+        comment: SSH from lab network
+
+    # Default deny also drops ICMP timestamp requests (the Medium Nessus finding).
+    - name: Deny all other incoming traffic
+      community.general.ufw:
+        direction: incoming
+        default: deny
+
+    - name: Allow outgoing traffic, so updates and DNS keep working
+      community.general.ufw:
+        direction: outgoing
+        default: allow
+
+    - name: Enable the firewall
+      community.general.ufw:
+        state: enabled
+
+    # --- SSH. sshd uses the FIRST value it reads for a setting, hence "00-":
+    # it must beat files such as 50-cloud-init.conf. ---
+    - name: Apply SSH hardening
+      ansible.builtin.copy:
+        dest: /etc/ssh/sshd_config.d/00-hardening.conf
+        owner: root
+        group: root
+        mode: "0644"
+        validate: /usr/sbin/sshd -t -f %s
+        content: |
+          # Managed by Ansible
+          # Keys only: removes password guessing as a way in
+          PubkeyAuthentication yes
+          PasswordAuthentication no
+          KbdInteractiveAuthentication no
+          AuthenticationMethods publickey
+          # Admins log in as themselves and use sudo
+          PermitRootLogin no
+          AllowUsers {{ admin_user }}
+          # Less time and fewer tries for an attacker per connection
+          MaxAuthTries 3
+          LoginGraceTime 30
+          # A server has no need to forward graphical sessions
+          X11Forwarding no
+      notify: Reload SSH
+
+    - name: Apply the SSH change now, so it can be verified below
+      ansible.builtin.meta: flush_handlers
+
+    # --- Security services ---
+    - name: Ensure security services are enabled and running
+      ansible.builtin.systemd_service:
+        name: "{{ item }}"
+        enabled: true
+        state: started
+      loop: [apparmor, unattended-upgrades, ufw]
+
+    # --- Service review: list first, disable only what was chosen by a person. ---
+    - name: Collect service information
+      ansible.builtin.service_facts:
+
+    - name: Show enabled services for review
+      ansible.builtin.debug:
+        msg: >-
+          {{ ansible_facts.services | dict2items
+             | selectattr('value.status', 'defined')
+             | selectattr('value.status', 'equalto', 'enabled')
+             | map(attribute='key') | sort }}
+
+    - name: Disable services that were reviewed and are not needed
+      ansible.builtin.systemd_service:
+        name: "{{ item }}"
+        enabled: false
+        state: stopped
+      loop: "{{ services_to_disable }}"
+
+    # --- Verification: check what is actually in effect, not what we wrote. ---
+    - name: Verify the applied configuration
+      when: not ansible_check_mode
+      block:
+        - name: Read the effective SSH configuration
+          ansible.builtin.command: /usr/sbin/sshd -T -C user={{ admin_user }},host=lab,addr=192.168.56.1
+          register: sshd_effective
+          changed_when: false
+
+        - name: Read the firewall status
+          ansible.builtin.command: ufw status verbose
+          register: ufw_status
+          changed_when: false
+
+        - name: Assert the hardening is in effect
+          ansible.builtin.assert:
+            that:
+              - "'passwordauthentication no' in sshd_effective.stdout_lines"
+              - "'kbdinteractiveauthentication no' in sshd_effective.stdout_lines"
+              - "'permitrootlogin no' in sshd_effective.stdout_lines"
+              - "'authenticationmethods publickey' in sshd_effective.stdout_lines"
+              - "'maxauthtries 3' in sshd_effective.stdout_lines"
+              - "'x11forwarding no' in sshd_effective.stdout_lines"
+              - "'Status: active' in ufw_status.stdout"
+              - "'deny (incoming)' in ufw_status.stdout"
+            success_msg: SSH and firewall hardening verified
+
+        - name: Show the firewall rules
+          ansible.builtin.debug:
+            var: ufw_status.stdout_lines
+
+  handlers:
+    - name: Reload SSH
+      ansible.builtin.systemd_service:
+        name: ssh
+        state: reloaded

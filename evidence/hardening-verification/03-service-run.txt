@@ -1,0 +1,132 @@
+
+PLAY [Harden the Ubuntu lab server] ********************************************
+
+TASK [Read facts as the login user, so SSH_CONNECTION is visible] **************
+[WARNING]: Host 'ubuntu-lab' is using the discovered Python interpreter at '/usr/bin/python3.14', but future installation of another Python interpreter could cause a different interpreter to be discovered. See https://docs.ansible.com/ansible-core/2.20/reference_appendices/interpreter_discovery.html for more information.
+ok: [ubuntu-lab]
+
+TASK [Check it is safe to continue] ********************************************
+ok: [ubuntu-lab] => {
+    "changed": false,
+    "msg": "All assertions passed"
+}
+
+TASK [Update and upgrade installed packages] ***********************************
+ok: [ubuntu-lab]
+
+TASK [Install security packages] ***********************************************
+ok: [ubuntu-lab]
+
+TASK [Allow SSH from the lab network only] *************************************
+ok: [ubuntu-lab]
+
+TASK [Deny all other incoming traffic] *****************************************
+ok: [ubuntu-lab]
+
+TASK [Allow outgoing traffic, so updates and DNS keep working] *****************
+ok: [ubuntu-lab]
+
+TASK [Enable the firewall] *****************************************************
+ok: [ubuntu-lab]
+
+TASK [Apply SSH hardening] *****************************************************
+ok: [ubuntu-lab]
+
+TASK [Apply the SSH change now, so it can be verified below] *******************
+
+TASK [Ensure security services are enabled and running] ************************
+ok: [ubuntu-lab] => (item=apparmor)
+ok: [ubuntu-lab] => (item=unattended-upgrades)
+ok: [ubuntu-lab] => (item=ufw)
+
+TASK [Collect service information] *********************************************
+ok: [ubuntu-lab]
+
+TASK [Show enabled services for review] ****************************************
+ok: [ubuntu-lab] => {
+    "msg": [
+        "apparmor.service",
+        "apport.service",
+        "blk-availability.service",
+        "chrony.service",
+        "cloud-config.service",
+        "cloud-final.service",
+        "cloud-init-local.service",
+        "cloud-init-main.service",
+        "cloud-init-network.service",
+        "console-setup.service",
+        "cron.service",
+        "dmesg.service",
+        "e2scrub_reap.service",
+        "finalrd.service",
+        "getty@.service",
+        "gpu-manager.service",
+        "grub2-common.service",
+        "kdump-tools.service",
+        "keyboard-setup.service",
+        "lvm2-monitor.service",
+        "ModemManager.service",
+        "multipathd.service",
+        "netplan-configure.service",
+        "networkd-dispatcher.service",
+        "open-iscsi.service",
+        "open-vm-tools.service",
+        "rsyslog.service",
+        "secureboot-db.service",
+        "setvtrgb.service",
+        "snapd.apparmor.service",
+        "snapd.autoimport.service",
+        "snapd.core-fixup.service",
+        "snapd.recovery-chooser-trigger.service",
+        "snapd.seeded.service",
+        "snapd.service",
+        "snapd.system-shutdown.service",
+        "sshd-keygen.service",
+        "sysstat.service",
+        "systemd-networkd-wait-online.service",
+        "systemd-networkd.service",
+        "systemd-pstore.service",
+        "systemd-resolved.service",
+        "thermald.service",
+        "ua-reboot-cmds.service",
+        "ubuntu-advantage.service",
+        "ubuntu-drivers.service",
+        "udisks2.service",
+        "ufw.service",
+        "unattended-upgrades.service",
+        "vgauth.service"
+    ]
+}
+
+TASK [Disable services that were reviewed and are not needed] ******************
+changed: [ubuntu-lab] => (item=ModemManager.service)
+
+TASK [Read the effective SSH configuration] ************************************
+ok: [ubuntu-lab]
+
+TASK [Read the firewall status] ************************************************
+ok: [ubuntu-lab]
+
+TASK [Assert the hardening is in effect] ***************************************
+ok: [ubuntu-lab] => {
+    "changed": false,
+    "msg": "SSH and firewall hardening verified"
+}
+
+TASK [Show the firewall rules] *************************************************
+ok: [ubuntu-lab] => {
+    "ufw_status.stdout_lines": [
+        "Status: active",
+        "Logging: on (low)",
+        "Default: deny (incoming), allow (outgoing), disabled (routed)",
+        "New profiles: skip",
+        "",
+        "To                         Action      From",
+        "--                         ------      ----",
+        "22/tcp                     ALLOW IN    192.168.56.0/24            # SSH from lab network"
+    ]
+}
+
+PLAY RECAP *********************************************************************
+ubuntu-lab                 : ok=17   changed=1    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+
