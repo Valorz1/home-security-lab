@@ -14,6 +14,7 @@ Nessus Essentials 10.12.7, local scanner on the Windows host.
 |---|---|---|---|---|---|---|
 | Metasploitable2 - Initial Unauthenticated | `192.168.56.101` | Basic Network Scan, all ports, CVSS v3.0 severity base | None | 16 Dec 2026 | 21 min | [`evidence/nessus/`](../evidence/nessus/) |
 | UbuntuServer - Initial Unauthenticated | `192.168.56.102` | Basic Network Scan, all ports, CVSS v3.0 severity base | None | 16 Dec 2026 | 9 min | [screenshot](../evidence/nessus/ubuntuserver-01-findings.png) |
+| UbuntuServer - rerun after hardening | `192.168.56.102` | Same saved scan, unchanged | None | 16 Dec 2026 | 9 min | [`evidence/final-scan/`](../evidence/final-scan/) |
 
 ## Evidence handling
 
